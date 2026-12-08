@@ -1,7 +1,7 @@
 {
     "display_name": "OBS Baduk Coordinates",
     "id": "fc893ba9-41b9-427c-99bb-7b2b0189d7c9",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "authors": ["Philippe Fanaro"],
     "name": "obs-go-grid",
     "description": "A Go (baduk / weiqi) board grid source with configurable coordinates.",
