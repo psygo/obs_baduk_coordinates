@@ -573,12 +573,21 @@ static void compute_layout(struct go_grid *g, struct layout *L)
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
 
+/* OBS may be rendering in linear sRGB (e.g. the properties preview) */
+static void set_color(struct vec4 *c, uint32_t abgr)
+{
+	if (gs_get_linear_srgb())
+		vec4_from_rgba_srgb(c, abgr);
+	else
+		vec4_from_rgba(c, abgr);
+}
+
 static void draw_rect(gs_effect_t *solid, gs_eparam_t *colorp, uint32_t abgr, float x, float y, float w, float h)
 {
 	if (w <= 0 || h <= 0)
 		return;
 	struct vec4 c;
-	vec4_from_rgba(&c, abgr);
+	set_color(&c, abgr);
 	gs_effect_set_vec4(colorp, &c);
 	while (gs_effect_loop(solid, "Solid")) {
 		gs_matrix_push();
@@ -623,7 +632,11 @@ static bool drawn_in_preview(void)
 {
 	struct gs_rect vp;
 	gs_get_viewport(&vp);
-	return vp.x != 0 || vp.y != 0 || (uint32_t)vp.cx != gs_get_width() || (uint32_t)vp.cy != gs_get_height();
+	gs_texture_t *rt = gs_get_render_target();
+	uint32_t tw = rt ? gs_texture_get_width(rt) : gs_get_width();
+	uint32_t th = rt ? gs_texture_get_height(rt) : gs_get_height();
+	bool preview = vp.x != 0 || vp.y != 0 || (uint32_t)vp.cx != tw || (uint32_t)vp.cy != th;
+	return preview;
 }
 
 static void go_grid_render(void *data, gs_effect_t *effect)
@@ -634,6 +647,9 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 
 	struct layout L;
 	compute_layout(g, &L);
+
+	const bool prev_srgb = gs_framebuffer_srgb_enabled();
+	gs_enable_framebuffer_srgb(gs_get_linear_srgb());
 
 	gs_effect_t *solid = obs_get_base_effect(OBS_EFFECT_SOLID);
 	gs_eparam_t *colorp = gs_effect_get_param_by_name(solid, "color");
@@ -679,7 +695,7 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 		gs_vertbuffer_t *vb = gs_render_save();
 
 		struct vec4 c;
-		vec4_from_rgba(&c, g->line_color);
+		set_color(&c, g->line_color);
 		gs_effect_set_vec4(colorp, &c);
 		while (gs_effect_loop(solid, "Solid")) {
 			gs_load_vertexbuffer(vb);
@@ -733,6 +749,7 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 		gs_matrix_pop();
 	}
 
+	gs_enable_framebuffer_srgb(prev_srgb);
 	pthread_mutex_unlock(&g->mutex);
 }
 
@@ -789,7 +806,7 @@ static void go_grid_destroy(void *data)
 struct obs_source_info go_grid_source_info = {
 	.id = "go_grid_source",
 	.type = OBS_SOURCE_TYPE_INPUT,
-	.output_flags = OBS_SOURCE_VIDEO,
+	.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CUSTOM_DRAW,
 	.get_name = go_grid_name,
 	.create = go_grid_create,
 	.destroy = go_grid_destroy,
