@@ -610,6 +610,22 @@ static void star_indices(int n, int *out, int *count)
 	out[(*count)++] = n - 1 - near_i;
 }
 
+/*
+ * True when the source is being drawn straight into an editing display (the
+ * properties preview, projectors) rather than into the program canvas or an
+ * intermediate texture. The program canvas and filter/scene textures always
+ * set a viewport that covers the whole render target, while the properties
+ * preview letterboxes the source inside the display, so a viewport smaller
+ * than the target means "preview". (Checking for a missing render target
+ * does not work: macOS gives swapchains a texture.)
+ */
+static bool drawn_in_preview(void)
+{
+	struct gs_rect vp;
+	gs_get_viewport(&vp);
+	return vp.x != 0 || vp.y != 0 || (uint32_t)vp.cx != gs_get_width() || (uint32_t)vp.cy != gs_get_height();
+}
+
 static void go_grid_render(void *data, gs_effect_t *effect)
 {
 	UNUSED_PARAMETER(effect);
@@ -623,14 +639,8 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 	gs_eparam_t *colorp = gs_effect_get_param_by_name(solid, "color");
 	float cw = (float)g->cell_w, ch = (float)g->cell_h;
 
-	/*
-	 * Preview-only backdrop. A source drawn straight onto a display (the
-	 * properties preview, projectors) has no render target set; scenes,
-	 * outputs and the main preview draw through a texture instead. This
-	 * keeps a transparent board with dark lines visible while editing
-	 * without ever reaching the stream or recording.
-	 */
-	if (!gs_get_render_target() && (g->preview_bg >> 24))
+	/* Preview-only backdrop, see drawn_in_preview(). */
+	if ((g->preview_bg >> 24) && drawn_in_preview())
 		draw_rect(solid, colorp, g->preview_bg, 0, 0, L.w, L.h);
 
 	/* background */
