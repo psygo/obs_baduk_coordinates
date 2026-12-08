@@ -62,7 +62,8 @@ struct go_grid {
 	int col_style, row_style;
 	bool rows_from_top;
 
-	int cell_w, cell_h, pad, gap;
+	int cell_w, cell_h, pad;
+	int gap[SIDE_COUNT]; /* label-to-board gap per side */
 	int preset;
 	float line_w, border_w, star_r;
 	bool stars;
@@ -298,7 +299,13 @@ static void go_grid_update(void *data, obs_data_t *settings)
 	g->cell_w = (int)obs_data_get_int(settings, "cell_w");
 	g->cell_h = (int)obs_data_get_int(settings, "cell_h");
 	g->pad = (int)obs_data_get_int(settings, "pad");
-	g->gap = (int)obs_data_get_int(settings, "gap");
+	static const char *const gap_keys[SIDE_COUNT] = {"gap_top", "gap_bottom", "gap_left", "gap_right"};
+	for (int i = 0; i < SIDE_COUNT; i++) {
+		/* scenes saved before the per-side gaps used a single "gap" */
+		const bool legacy = obs_data_has_user_value(settings, "gap") &&
+				    !obs_data_has_user_value(settings, gap_keys[i]);
+		g->gap[i] = (int)obs_data_get_int(settings, legacy ? "gap" : gap_keys[i]);
+	}
 	g->line_w = (float)obs_data_get_double(settings, "line_w");
 	g->border_w = (float)obs_data_get_double(settings, "border_w");
 	g->star_r = (float)obs_data_get_double(settings, "star_r");
@@ -389,7 +396,10 @@ static void go_grid_defaults(obs_data_t *s)
 	obs_data_set_default_int(s, "cell_w", 40);
 	obs_data_set_default_int(s, "cell_h", 40);
 	obs_data_set_default_int(s, "pad", 8);
-	obs_data_set_default_int(s, "gap", 6);
+	obs_data_set_default_int(s, "gap_top", 6);
+	obs_data_set_default_int(s, "gap_bottom", 6);
+	obs_data_set_default_int(s, "gap_left", 6);
+	obs_data_set_default_int(s, "gap_right", 6);
 	obs_data_set_default_double(s, "line_w", 2.0);
 	obs_data_set_default_double(s, "border_w", 4.0);
 	obs_data_set_default_double(s, "star_r", 5.0);
@@ -496,7 +506,10 @@ static obs_properties_t *go_grid_properties(void *data)
 	obs_properties_add_bool(co, "rows_from_top", T_("GoGrid.Coords.RowsFromTop"));
 	obs_properties_add_font(co, "font", T_("GoGrid.Font"));
 	obs_properties_add_color_alpha(co, "label_color", T_("GoGrid.LabelColor"));
-	obs_properties_add_int(co, "gap", T_("GoGrid.LabelGap"), 0, 200, 1);
+	obs_properties_add_int(co, "gap_top", T_("GoGrid.LabelGap.Top"), 0, 200, 1);
+	obs_properties_add_int(co, "gap_bottom", T_("GoGrid.LabelGap.Bottom"), 0, 200, 1);
+	obs_properties_add_int(co, "gap_left", T_("GoGrid.LabelGap.Left"), 0, 200, 1);
+	obs_properties_add_int(co, "gap_right", T_("GoGrid.LabelGap.Right"), 0, 200, 1);
 	obs_properties_add_group(p, "g_coords", T_("GoGrid.Coords"), OBS_GROUP_NORMAL, co);
 
 	obs_properties_t *ov = obs_properties_create();
@@ -526,6 +539,13 @@ static obs_properties_t *go_grid_properties(void *data)
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
 /* ------------------------------------------------------------------ */
+
+/*
+ * A text source's box has more empty space above the digits than below
+ * them, so centering the box puts the digits slightly below the line they
+ * label. Measured at about 10% of the box height; shift side labels up.
+ */
+#define DIGIT_DROP 0.1f
 
 struct layout {
 	float x0, y0;       /* position of the first visible grid line crossing */
@@ -560,10 +580,10 @@ static void compute_layout(struct go_grid *g, struct layout *L)
 			L->label_w[it->side] = w;
 	}
 	/* Keep the margin when every label of a side is hidden, but a side exists. */
-	float mt = g->coords[SIDE_TOP] ? L->label_h + g->gap : 0;
-	float mb = g->coords[SIDE_BOTTOM] ? L->label_h + g->gap : 0;
-	float ml = g->coords[SIDE_LEFT] ? L->label_w[SIDE_LEFT] + g->gap : 0;
-	float mr = g->coords[SIDE_RIGHT] ? L->label_w[SIDE_RIGHT] + g->gap : 0;
+	float mt = g->coords[SIDE_TOP] ? L->label_h + g->gap[SIDE_TOP] : 0;
+	float mb = g->coords[SIDE_BOTTOM] ? L->label_h + g->gap[SIDE_BOTTOM] : 0;
+	float ml = g->coords[SIDE_LEFT] ? L->label_w[SIDE_LEFT] + g->gap[SIDE_LEFT] : 0;
+	float mr = g->coords[SIDE_RIGHT] ? L->label_w[SIDE_RIGHT] + g->gap[SIDE_RIGHT] : 0;
 
 	L->x0 = g->pad + ml + L->bl;
 	L->y0 = g->pad + mt + L->bt;
@@ -749,11 +769,11 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 			break;
 		case SIDE_LEFT:
 			cx = g->pad + L.label_w[SIDE_LEFT] / 2;
-			cy = L.y0 + it->pos * ch;
+			cy = L.y0 + it->pos * ch - h * DIGIT_DROP;
 			break;
 		default:
 			cx = L.w - g->pad - L.label_w[SIDE_RIGHT] / 2;
-			cy = L.y0 + it->pos * ch;
+			cy = L.y0 + it->pos * ch - h * DIGIT_DROP;
 			break;
 		}
 		gs_matrix_push();
