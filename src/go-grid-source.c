@@ -16,7 +16,6 @@
 
 #include <math.h>
 #include <string.h>
-#include <strings.h>
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -228,7 +227,7 @@ static bool parse_rule(const char *line, struct override_rule *r)
 	char *key = trim(sp + 1);
 	r->target = -1;
 	for (int i = 0; i < 6; i++)
-		if (strcasecmp(lhs, targets[i]) == 0)
+		if (astrcmpi(lhs, targets[i]) == 0)
 			r->target = i;
 	if (r->target < 0 || !*key)
 		return false;
@@ -249,7 +248,7 @@ static bool rule_applies(const struct override_rule *r, int side, const char *la
 {
 	bool is_col_side = side == SIDE_TOP || side == SIDE_BOTTOM;
 	bool ok = (r->target == 0 && is_col_side) || (r->target == 1 && !is_col_side) || (r->target == side + 2);
-	return ok && strcasecmp(r->key, label) == 0;
+	return ok && astrcmpi(r->key, label) == 0;
 }
 
 /* ------------------------------------------------------------------ */
