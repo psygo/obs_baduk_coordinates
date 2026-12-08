@@ -2,7 +2,7 @@
 
 ## Project
 
-OBS Studio plugin (native C, libobs) adding a **Go Grid** video source: configurable Go board grid with coordinates. Source lives in `src/go-grid-source.c`; user-facing strings in `data/locale/en-US.ini`.
+OBS Studio plugin (native C, libobs) adding a **Baduk Coordinates** video source: configurable Go board grid with coordinates. Source lives in `src/go-grid-source.c`; user-facing strings in `data/locale/en-US.ini`.
 
 ## Documentation
 

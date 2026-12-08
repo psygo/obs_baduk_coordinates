@@ -1,13 +1,13 @@
-# Go Grid for OBS
+# OBS Baduk Coordinates
 
-A native OBS Studio plugin that adds a **Go Grid** video source: a configurable Go (baduk / weiqi) board grid with coordinates.
+A native OBS Studio plugin that adds a **Baduk Coordinates** video source: a configurable Go (baduk / weiqi) board grid with coordinates.
 
 ## Build and install (macOS)
 
 + `cmake --preset macos -DPLUGIN_BUILD_NUMBER=1`
 + `cmake --build build_macos --config RelWithDebInfo`
 + `cp -R build_macos/RelWithDebInfo/obs-go-grid.plugin ~/Library/Application\ Support/obs-studio/plugins/`
-+ Restart OBS, then add a source: **Go Grid**.
++ Restart OBS, then add a source: **Baduk Coordinates**.
 
 The build scaffolding comes from the official `obs-plugintemplate` (it downloads the matching libobs on first configure). Windows and Linux presets exist in `CMakePresets.json` but are untested.
 
