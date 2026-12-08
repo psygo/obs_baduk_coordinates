@@ -66,7 +66,7 @@ struct go_grid {
 	int preset;
 	float line_w, border_w, star_r;
 	bool stars;
-	uint32_t line_color, bg_color, label_color;
+	uint32_t line_color, bg_color, label_color, preview_bg;
 
 	/* visible window, inclusive indices into the full board */
 	int c0, c1, r0, r1;
@@ -305,6 +305,7 @@ static void go_grid_update(void *data, obs_data_t *settings)
 	g->line_color = (uint32_t)obs_data_get_int(settings, "line_color");
 	g->bg_color = (uint32_t)obs_data_get_int(settings, "bg_color");
 	g->label_color = (uint32_t)obs_data_get_int(settings, "label_color");
+	g->preview_bg = (uint32_t)obs_data_get_int(settings, "preview_bg");
 
 	window_axis(g->cols, g->include[SIDE_LEFT], g->include[SIDE_RIGHT], g->extent_cols, &g->c0, &g->c1);
 	window_axis(g->rows, g->include[SIDE_TOP], g->include[SIDE_BOTTOM], g->extent_rows, &g->r0, &g->r1);
@@ -393,6 +394,7 @@ static void go_grid_defaults(obs_data_t *s)
 	obs_data_set_default_bool(s, "stars", true);
 	obs_data_set_default_int(s, "line_color", 0xFF000000);
 	obs_data_set_default_int(s, "bg_color", 0xFF60B0E0); /* wood, ABGR */
+	obs_data_set_default_int(s, "preview_bg", 0xFFCCCCCC); /* light gray, ABGR */
 	obs_data_set_default_int(s, "label_color", 0xFF000000);
 
 	obs_data_t *font = obs_data_create();
@@ -511,6 +513,7 @@ static obs_properties_t *go_grid_properties(void *data)
 	obs_properties_add_int(ap, "pad", T_("GoGrid.Padding"), 0, 200, 1);
 	obs_properties_add_color_alpha(ap, "line_color", T_("GoGrid.LineColor"));
 	obs_properties_add_color_alpha(ap, "bg_color", T_("GoGrid.BgColor"));
+	obs_properties_add_color_alpha(ap, "preview_bg", T_("GoGrid.PreviewBgColor"));
 	obs_properties_add_group(p, "g_appearance", T_("GoGrid.Appearance"), OBS_GROUP_NORMAL, ap);
 
 	return p;
@@ -619,6 +622,16 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 	gs_effect_t *solid = obs_get_base_effect(OBS_EFFECT_SOLID);
 	gs_eparam_t *colorp = gs_effect_get_param_by_name(solid, "color");
 	float cw = (float)g->cell_w, ch = (float)g->cell_h;
+
+	/*
+	 * Preview-only backdrop. A source drawn straight onto a display (the
+	 * properties preview, projectors) has no render target set; scenes,
+	 * outputs and the main preview draw through a texture instead. This
+	 * keeps a transparent board with dark lines visible while editing
+	 * without ever reaching the stream or recording.
+	 */
+	if (!gs_get_render_target() && (g->preview_bg >> 24))
+		draw_rect(solid, colorp, g->preview_bg, 0, 0, L.w, L.h);
 
 	/* background */
 	draw_rect(solid, colorp, g->bg_color, 0, 0, L.w, L.h);

@@ -23,7 +23,7 @@ The build scaffolding comes from the official `obs-plugintemplate` (it downloads
   + `<label>` is the default label as it appears (`D`, `4`; case-insensitive).
   + Empty text hides the label. A trailing `#RRGGBB` recolors it. Later rules win.
   + Examples: `top D = X #ff0000`, `row 10 =`, `col K = ★`.
-+ **Appearance**: cell width and cell height separately (so cells can be non-square, e.g. to fit a board into a stretched region; combine with independent columns/rows for rectangular boards), line width, edge line width, star points (hoshi) and radius, outer padding, line color, background color (alpha for a transparent board).
++ **Appearance**: cell width and cell height separately (so cells can be non-square, e.g. to fit a board into a stretched region; combine with independent columns/rows for rectangular boards), line width, edge line width, star points (hoshi) and radius, outer padding, line color, background color (alpha for a transparent board), and a preview background color. The preview background is drawn only when the source is rendered directly to a display, such as the properties window preview, never in scenes, streams or recordings, so a transparent board with dark lines stays visible while editing. Set its alpha to 0 to turn it off.
 
 Chinese numerals need a font with CJK glyphs; if they show as boxes, pick one in the coordinate font option (e.g. PingFang SC on macOS).
 
