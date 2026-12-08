@@ -66,6 +66,7 @@ struct go_grid {
 	int preset;
 	float line_w, border_w, star_r;
 	bool stars;
+	bool grid_in_output;
 	uint32_t line_color, bg_color, label_color, preview_bg;
 
 	/* visible window, inclusive indices into the full board */
@@ -302,6 +303,7 @@ static void go_grid_update(void *data, obs_data_t *settings)
 	g->border_w = (float)obs_data_get_double(settings, "border_w");
 	g->star_r = (float)obs_data_get_double(settings, "star_r");
 	g->stars = obs_data_get_bool(settings, "stars");
+	g->grid_in_output = obs_data_get_bool(settings, "grid_in_output");
 	g->line_color = (uint32_t)obs_data_get_int(settings, "line_color");
 	g->bg_color = (uint32_t)obs_data_get_int(settings, "bg_color");
 	g->label_color = (uint32_t)obs_data_get_int(settings, "label_color");
@@ -394,6 +396,7 @@ static void go_grid_defaults(obs_data_t *s)
 	obs_data_set_default_bool(s, "stars", true);
 	obs_data_set_default_int(s, "line_color", 0xFF000000);
 	obs_data_set_default_int(s, "bg_color", 0xFF60B0E0); /* wood, ABGR */
+	obs_data_set_default_bool(s, "grid_in_output", false);
 	obs_data_set_default_int(s, "preview_bg", 0xFFCCCCCC); /* light gray, ABGR */
 	obs_data_set_default_int(s, "label_color", 0xFF000000);
 
@@ -514,6 +517,7 @@ static obs_properties_t *go_grid_properties(void *data)
 	obs_properties_add_color_alpha(ap, "line_color", T_("GoGrid.LineColor"));
 	obs_properties_add_color_alpha(ap, "bg_color", T_("GoGrid.BgColor"));
 	obs_properties_add_color_alpha(ap, "preview_bg", T_("GoGrid.PreviewBgColor"));
+	obs_properties_add_bool(ap, "grid_in_output", T_("GoGrid.GridInOutput"));
 	obs_properties_add_group(p, "g_appearance", T_("GoGrid.Appearance"), OBS_GROUP_NORMAL, ap);
 
 	return p;
@@ -655,31 +659,40 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 	gs_eparam_t *colorp = gs_effect_get_param_by_name(solid, "color");
 	float cw = (float)g->cell_w, ch = (float)g->cell_h;
 
+	/*
+	 * The grid (background, lines, star points) is a guide for editing: it
+	 * is drawn in the preview, and in the output only if asked for. The
+	 * coordinate labels are always drawn.
+	 */
+	const bool in_preview = drawn_in_preview();
+	const bool draw_grid = in_preview || g->grid_in_output;
+
 	/* Preview-only backdrop, see drawn_in_preview(). */
-	if ((g->preview_bg >> 24) && drawn_in_preview())
+	if ((g->preview_bg >> 24) && in_preview)
 		draw_rect(solid, colorp, g->preview_bg, 0, 0, L.w, L.h);
 
 	/* background */
-	draw_rect(solid, colorp, g->bg_color, 0, 0, L.w, L.h);
+	if (draw_grid)
+		draw_rect(solid, colorp, g->bg_color, 0, 0, L.w, L.h);
 
 	float xl = L.x0 - L.bl, xr = L.x0 + L.gw + L.br;
 	float yt = L.y0 - L.bt, yb = L.y0 + L.gh + L.bb;
 
 	/* vertical lines */
-	for (int c = g->c0; c <= g->c1; c++) {
+	for (int c = g->c0; draw_grid && c <= g->c1; c++) {
 		bool edge = (c == 0 && g->include[SIDE_LEFT]) || (c == g->cols - 1 && g->include[SIDE_RIGHT]);
 		draw_line_v(solid, colorp, g->line_color, L.x0 + (c - g->c0) * cw, yt, yb,
 			    edge ? g->border_w : g->line_w);
 	}
 	/* horizontal lines */
-	for (int r = g->r0; r <= g->r1; r++) {
+	for (int r = g->r0; draw_grid && r <= g->r1; r++) {
 		bool edge = (r == 0 && g->include[SIDE_TOP]) || (r == g->rows - 1 && g->include[SIDE_BOTTOM]);
 		draw_line_h(solid, colorp, g->line_color, xl, xr, L.y0 + (r - g->r0) * ch,
 			    edge ? g->border_w : g->line_w);
 	}
 
 	/* star points */
-	if (g->stars && g->star_r > 0.0f) {
+	if (draw_grid && g->stars && g->star_r > 0.0f) {
 		int sx[3], sy[3], nx, ny;
 		star_indices(g->cols, sx, &nx);
 		star_indices(g->rows, sy, &ny);
