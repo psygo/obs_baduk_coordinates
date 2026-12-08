@@ -1,0 +1,79 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake --preset macos-ci
+          cmake --build --preset macos-ci
+      - name: Package
+        run: |
+          cmake --install build_macos --config RelWithDebInfo --prefix release/RelWithDebInfo
+          VERSION=$(jq -r .version buildspec.json)
+          mv release/RelWithDebInfo/obs-go-grid.pkg "obs-go-grid-${VERSION}-macos-universal.pkg"
+      - uses: actions/upload-artifact@v4
+        with: {name: macos, path: '*.pkg'}
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake --preset windows-ci-x64
+          cmake --build --preset windows-ci-x64
+      - name: Package
+        shell: pwsh
+        run: |
+          cmake --install build_x64 --config RelWithDebInfo --prefix release/RelWithDebInfo
+          $version = (Get-Content buildspec.json | ConvertFrom-Json).version
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\release\RelWithDebInfo" "/O$PWD" build-aux\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: '*-setup.exe'}
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo add-apt-repository -y ppa:obsproject/obs-studio
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config libobs-dev
+      - name: Build
+        run: |
+          cmake --preset ubuntu-ci-x86_64
+          cmake --build --preset ubuntu-ci-x86_64
+      - name: Package
+        run: |
+          cpack --config build_x86_64/CPackConfig.cmake
+          ls release
+      - uses: actions/upload-artifact@v4
+        with: {name: linux, path: 'release/*.deb'}
+
+  publish:
+    needs: [macos, windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: dist, merge-multiple: true}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" --generate-notes
