@@ -10,6 +10,10 @@ OBS Studio plugin (native C, libobs) adding a **Baduk Coordinates** video source
 + Don't hard-wrap Markdown: one paragraph or list item per line. Use `+` for bullets.
 + Keep `Docs.md` in sync with option changes.
 
+## Versioning
+
++ The version lives in two places that must match: `buildspec.json` and `data/manifest.json` (OBS's plugin manager reads the latter). The release workflow fails if they differ or if the tag is not `v<version>`.
+
 ## Build and install (macOS)
 
 + `cmake --preset macos -DPLUGIN_BUILD_NUMBER=1` (the build number is required outside CI)

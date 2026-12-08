@@ -1,0 +1,14 @@
+{
+    "display_name": "OBS Baduk Coordinates",
+    "id": "fc893ba9-41b9-427c-99bb-7b2b0189d7c9",
+    "version": "0.0.1",
+    "authors": ["Philippe Fanaro"],
+    "name": "obs-go-grid",
+    "description": "A Go (baduk / weiqi) board grid source with configurable coordinates.",
+    "long_description": "Adds a Baduk Coordinates video source: a configurable Go board grid with coordinates, for overlaying on a real board or drawing a diagram.",
+    "urls": {
+        "repository": "https://github.com/psygo/obs_baduk_coordinates"
+    },
+    "has_banner": false,
+    "has_icon": false
+}

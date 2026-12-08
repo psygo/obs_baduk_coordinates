@@ -8,6 +8,16 @@ permissions:
   contents: write
 
 jobs:
+  check-version:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: buildspec.json and data/manifest.json must agree
+        run: |
+          a=$(jq -r .version buildspec.json); b=$(jq -r .version data/manifest.json)
+          [ "$a" = "$b" ] || { echo "version mismatch: buildspec $a, manifest $b"; exit 1; }
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then [ "v$a" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME does not match version $a"; exit 1; }; fi
+
   macos:
     runs-on: macos-15
     steps:
@@ -65,7 +75,7 @@ jobs:
         with: {name: linux, path: 'release/*.deb'}
 
   publish:
-    needs: [macos, windows, linux]
+    needs: [check-version, macos, windows, linux]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
