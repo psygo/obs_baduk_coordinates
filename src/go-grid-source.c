@@ -67,7 +67,7 @@ struct go_grid {
 	int preset;
 	float line_w, border_w, star_r;
 	bool stars;
-	bool grid_in_output;
+	bool grid_in_output, preview_grid;
 	uint32_t line_color, bg_color, label_color, preview_bg;
 
 	/* visible window, inclusive indices into the full board */
@@ -311,6 +311,7 @@ static void go_grid_update(void *data, obs_data_t *settings)
 	g->star_r = (float)obs_data_get_double(settings, "star_r");
 	g->stars = obs_data_get_bool(settings, "stars");
 	g->grid_in_output = obs_data_get_bool(settings, "grid_in_output");
+	g->preview_grid = obs_data_get_bool(settings, "preview_grid");
 	g->line_color = (uint32_t)obs_data_get_int(settings, "line_color");
 	g->bg_color = (uint32_t)obs_data_get_int(settings, "bg_color");
 	g->label_color = (uint32_t)obs_data_get_int(settings, "label_color");
@@ -407,6 +408,7 @@ static void go_grid_defaults(obs_data_t *s)
 	obs_data_set_default_int(s, "line_color", 0xFF000000);
 	obs_data_set_default_int(s, "bg_color", 0xFF60B0E0); /* wood, ABGR */
 	obs_data_set_default_bool(s, "grid_in_output", false);
+	obs_data_set_default_bool(s, "preview_grid", true);
 	obs_data_set_default_int(s, "preview_bg", 0xFFCCCCCC); /* light gray, ABGR */
 	obs_data_set_default_int(s, "label_color", 0xFF000000);
 
@@ -529,6 +531,7 @@ static obs_properties_t *go_grid_properties(void *data)
 	obs_properties_add_int(ap, "pad", T_("GoGrid.Padding"), 0, 200, 1);
 	obs_properties_add_color_alpha(ap, "line_color", T_("GoGrid.LineColor"));
 	obs_properties_add_color_alpha(ap, "bg_color", T_("GoGrid.BgColor"));
+	obs_properties_add_bool(ap, "preview_grid", T_("GoGrid.PreviewGrid"));
 	obs_properties_add_color_alpha(ap, "preview_bg", T_("GoGrid.PreviewBgColor"));
 	obs_properties_add_bool(ap, "grid_in_output", T_("GoGrid.GridInOutput"));
 	obs_properties_add_group(p, "g_appearance", T_("GoGrid.Appearance"), OBS_GROUP_NORMAL, ap);
@@ -685,7 +688,7 @@ static void go_grid_render(void *data, gs_effect_t *effect)
 	 * coordinate labels are always drawn.
 	 */
 	const bool in_preview = drawn_in_preview();
-	const bool draw_grid = in_preview || g->grid_in_output;
+	const bool draw_grid = (in_preview && g->preview_grid) || g->grid_in_output;
 
 	/* Preview-only backdrop, see drawn_in_preview(). */
 	if ((g->preview_bg >> 24) && in_preview)
