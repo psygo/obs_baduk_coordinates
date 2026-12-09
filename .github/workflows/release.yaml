@@ -51,6 +51,16 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD\release\RelWithDebInfo" "/O$PWD" build-aux\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test installer layout
+        shell: pwsh
+        run: |
+          $dir = "$PWD\install-test"
+          $p = Start-Process (Get-Item *-setup.exe).FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          Get-ChildItem $dir -Recurse | Select-Object -ExpandProperty FullName
+          foreach ($f in 'obs-go-grid\obs-go-grid.dll','obs-go-grid\data\manifest.json','obs-go-grid\data\locale\en-US.ini','obs-go-grid\bin\64bit\obs-go-grid.dll') {
+            if (-not (Test-Path "$dir\$f")) { throw "missing $f" }
+          }
       - uses: actions/upload-artifact@v4
         with: {name: windows, path: '*-setup.exe'}
 
