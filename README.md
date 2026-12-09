@@ -1,5 +1,7 @@
 # OBS Baduk Coordinates
 
+![OBS Baduk Coordinates: the properties preview showing the board, with the coordinates overlaid on a camera feed](docs/screenshot.png)
+
 An OBS Studio plugin that adds a **Baduk Coordinates** source: a configurable Go (baduk / weiqi) board grid with coordinates, for overlays, commentary and teaching streams.
 
 ## Features
