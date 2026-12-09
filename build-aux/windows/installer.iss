@@ -18,4 +18,8 @@ Compression=lzma2
 SolidCompression=yes
 
 [Files]
-Source: "{#SourceDir}\{#PluginName}\*"; DestDir: "{app}\{#PluginName}"; Flags: recursesubdirs ignoreversion
+; OBS 33+ layout: <plugin>\<plugin>.dll next to <plugin>\data.
+Source: "{#SourceDir}\{#PluginName}\bin\64bit\{#PluginName}.dll"; DestDir: "{app}\{#PluginName}"; Flags: ignoreversion
+Source: "{#SourceDir}\{#PluginName}\data\*"; DestDir: "{app}\{#PluginName}\data"; Flags: recursesubdirs ignoreversion
+; Legacy copy so OBS 30.1-32 still loads it. OBS 33+ prefers the new location and skips this one.
+Source: "{#SourceDir}\{#PluginName}\bin\64bit\*"; DestDir: "{app}\{#PluginName}\bin\64bit"; Flags: ignoreversion
