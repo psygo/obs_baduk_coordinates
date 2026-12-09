@@ -522,6 +522,7 @@ static obs_properties_t *go_grid_properties(void *data)
 	obs_properties_add_group(p, "g_overrides", T_("GoGrid.Overrides"), OBS_GROUP_NORMAL, ov);
 
 	obs_properties_t *ap = obs_properties_create();
+	obs_properties_add_bool(ap, "preview_grid", T_("GoGrid.PreviewGrid"));
 	obs_properties_add_int(ap, "cell_w", T_("GoGrid.CellWidth"), 8, 400, 1);
 	obs_properties_add_int(ap, "cell_h", T_("GoGrid.CellHeight"), 8, 400, 1);
 	obs_properties_add_float_slider(ap, "line_w", T_("GoGrid.LineWidth"), 0.5, 20.0, 0.5);
@@ -531,7 +532,6 @@ static obs_properties_t *go_grid_properties(void *data)
 	obs_properties_add_int(ap, "pad", T_("GoGrid.Padding"), 0, 200, 1);
 	obs_properties_add_color_alpha(ap, "line_color", T_("GoGrid.LineColor"));
 	obs_properties_add_color_alpha(ap, "bg_color", T_("GoGrid.BgColor"));
-	obs_properties_add_bool(ap, "preview_grid", T_("GoGrid.PreviewGrid"));
 	obs_properties_add_color_alpha(ap, "preview_bg", T_("GoGrid.PreviewBgColor"));
 	obs_properties_add_bool(ap, "grid_in_output", T_("GoGrid.GridInOutput"));
 	obs_properties_add_group(p, "g_appearance", T_("GoGrid.Appearance"), OBS_GROUP_NORMAL, ap);
